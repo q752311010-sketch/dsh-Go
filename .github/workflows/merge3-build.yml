@@ -1,4 +1,28 @@
 name: Merge3 Build
-on: {push: {branches: [merge3]}, workflow_dispatch:}
-permissions: {contents: write}
-jobs: {apk: {runs-on: ubuntu-24.04, timeout-minutes: 60, steps: [{uses: actions/checkout@v4},{uses: actions/setup-java@v4, with: {distribution: temurin, java-version: '17'}},{uses: subosito/flutter-action@v2, with: {flutter-version: 3.47.7, channel: stable, cache: true}},{run: 'cd app && flutter pub get --enforce-lockfile && printf "sdk.dir=%s\nflutter.sdk=%s\n" "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties'},{run: bash runtime/build-runtime.sh arm64-v8a},{run: tooling/build-apk.sh --no-companion --no-star},{env: {GH_TOKEN: '${{ github.token }}'}, run: 'cp app/build/app/outputs/flutter-apk/*.apk dsh-merge3-1.9.2-arm64.apk; gh release create merge3-1.9.2 dsh-merge3-1.9.2-arm64.apk --title Merge3 --notes merge3 || gh release upload merge3-1.9.2 dsh-merge3-1.9.2-arm64.apk --clobber'}]}}
+on:
+  push:
+    branches: [merge3]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+      - run: 'cd app && flutter pub get --enforce-lockfile && printf "sdk.dir=%s\nflutter.sdk=%s\n" "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties'
+      - run: bash runtime/build-runtime.sh arm64-v8a
+      - run: tooling/build-apk.sh --no-companion --no-star
+      - env:
+          GH_TOKEN: '${{ github.token }}'
+        run: 'cp app/build/app/outputs/flutter-apk/*.apk dsh-merge3-1.9.2-arm64.apk; gh release create merge3-1.9.2 dsh-merge3-1.9.2-arm64.apk --title Merge3 --notes merge3 || gh release upload merge3-1.9.2 dsh-merge3-1.9.2-arm64.apk --clobber'
