@@ -19,17 +19,18 @@ val hasWholeReleaseKey = listOf("storeFile", "keyAlias").all { !keyProps.getProp
     listOf("storePassword", "keyPassword").all { !keyProps.getProperty(it).isNullOrEmpty() } &&
     file(keyProps.getProperty("storeFile")).exists()
 
-// Side-by-side builds:
+// Side-by-side builds (all install next to the released app, own data):
+// - default on this merge3 branch: three-software merge build (.merge3, "DSH Merge3").
+//   JJ 2026-12-15: never overwrite the installed original DSH Go.
 // - `--side` (DSH_SIDE_BUILD=1): local dev/test build (.test, "DSH Go 测试").
 // - `--run`  (DSH_RUN_BUILD=1): public preview track (.run, "DSH Run", own icon tint & update feed).
-// Both install next to the released app with the same signing key.
 val sideBuild = providers.environmentVariable("DSH_SIDE_BUILD").orNull == "1"
 val runBuild = providers.environmentVariable("DSH_RUN_BUILD").orNull == "1"
 check(!(sideBuild && runBuild)) { "DSH_SIDE_BUILD and DSH_RUN_BUILD cannot both be 1" }
 val variantSuffix = when {
     runBuild -> ".run"
     sideBuild -> ".test"
-    else -> ""
+    else -> ".merge3"
 }
 // Static shortcuts name their target package literally; side/run
 // resources get a copy naming their own, and run builds also get a distinct
@@ -122,7 +123,7 @@ android {
         manifestPlaceholders["appLabel"] = when {
             runBuild -> "DSH Run"
             sideBuild -> "DSH Go 测试"
-            else -> "DSH Go"
+            else -> "DSH Merge3"
         }
         // java.nio.file (symlinks while unpacking the rootfs) needs API 26.
         minSdk = 26
